@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco Food Waste Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #2c3e50;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #app {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .container {
+            padding: 25px;
+        }
+        
+        .food-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .food-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border-left: 5px solid #4CAF50;
+            position: relative;
+        }
+        
+        .food-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .food-card.expiring-soon {
+            border-left-color: #FF9800;
+        }
+        
+        .food-card.expired {
+            border-left-color: #F44336;
+        }
+        
+        .food-name {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .food-details {
+            margin: 15px 0;
+        }
+        
+        .expiry {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        
+        .status.safe {
+            background: #E8F5E9;
+            color: #4CAF50;
+        }
+        
+        .status.warning {
+            background: #FFF8E1;
+            color: #FFA000;
+        }
+        
+        .status.danger {
+            background: #FFEBEE;
+            color: #F44336;
+        }
+        
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+        }
+        
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+        
+        .btn-delete {
+            background: #FFEBEE;
+            color: #F44336;
+        }
+        
+        .btn-delete:hover {
+            background: #F44336;
+            color: white;
+        }
+        
+        .notification-area {
+            background: #f9f9f9;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .notification-area h3 {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .notification {
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+        }
+        
+        .notification i {
+            margin-right: 10px;
+        }
+        
+        .notification.info {
+            border-left: 4px solid #2196F3;
+        }
+        
+        .notification.warning {
+            border-left: 4px solid #FF9800;
+        }
+        
+        .notification.danger {
+            border-left: 4px solid #F44336;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #7f8c8d;
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #bdc3c7;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .stat-item {
+            padding: 15px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        
+        .clear-notifications {
+            text-align: right;
+            margin-bottom: 10px;
+        }
+        
+        .clear-btn {
+            background: none;
+            border: none;
+            color: #7f8c8d;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .clear-btn:hover {
+            color: #3498db;
+        }
+        
+        @media (max-width: 600px) {
+            .food-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats {
+                flex-direction: column;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <h1><i class="fas fa-apple-alt"></i> Eco Food Waste Tracker</h1>
+            <p>Track your food items and reduce waste</p>
+        </div>
+        
+        <div class="container">
+            <h2>Your Food Items</h2>
+            
+            <div class="food-list">
+                <div v-for="(food, index) in foodItems" :key="index" 
+                     class="food-card" 
+                     :class="getExpiryStatus(food.expiryDate).class">
+                    <div class="food-name">
+                        <i class="fas" :class="getFoodIcon(food.category, food.name)"></i> 
+                        {{ food.name }}
+                    </div>
+                    
+                    <div class="food-details">
+                        <div class="expiry">
+                            <span>Expiry Date:</span>
+                            <span>{{ formatDate(food.expiryDate) }}</span>
+                        </div>
+                        
+                        <div class="expiry">
+                            <span>Category:</span>
+                            <span>{{ formatCategory(food.category) }}</span>
+                        </div>
+                        
+                        <div class="expiry">
+                            <span>Status:</span>
+                            <span class="status" :class="getExpiryStatus(food.expiryDate).statusClass">
+                                {{ getExpiryStatus(food.expiryDate).text }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="actions">
+                        <button class="btn btn-delete" @click="removeFood(index)">
+                            <i class="fas fa-trash"></i> Remove
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div v-if="foodItems.length === 0" class="empty-state">
+                <i class="fas fa-shopping-basket"></i>
+                <h3>No food items yet</h3>
+                <p>All food items have been removed</p>
+            </div>
+            
+            <div class="notification-area">
+                <div class="clear-notifications" v-if="notifications.length > 0">
+                    <button class="clear-btn" @click="clearNotifications">
+                        <i class="fas fa-times"></i> Clear all
+                    </button>
+                </div>
+                <h3><i class="fas fa-bell"></i> Notifications</h3>
+                
+                <div v-for="(notification, index) in notifications" :key="index" 
+                     class="notification" :class="notification.type">
+                    <i class="fas" :class="notification.icon"></i>
+                    <div>{{ notification.message }}</div>
+                </div>
+                
+                <div v-if="notifications.length === 0" class="empty-state">
+                    <i class="fas fa-check-circle"></i>
+                    <p>No notifications</p>
+                </div>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value">{{ foodItems.length }}</div>
+                    <div class="stat-label">Total Items</div>
+                </div>
+                
+                <div class="stat-item">
+                    <div class="stat-value">{{ expiringSoonCount }}</div>
+                    <div class="stat-label">Expiring Soon</div>
+                </div>
+                
+                <div class="stat-item">
+                    <div class="stat-value">{{ expiredCount }}</div>
+                    <div class="stat-label">Expired</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof Vue === 'undefined') {
+                console.error('Vue.js is not loaded!');
+                alert('Error: Vue.js failed to load. Please check your internet connection.');
+                return;
+            }
+            
+            const { createApp } = Vue;
+            
+            createApp({
+                data() {
+                    return {
+                        foodItems: [
+                            { 
+                                name: 'Tomato', 
+                                expiryDate: this.getDateString(0), // Today
+                                category: 'vegetable' 
+                            },
+                            { 
+                                name: 'Milk', 
+                                expiryDate: this.getDateString(3), // 3 days from now
+                                category: 'dairy' 
+                            },
+                            { 
+                                name: 'Yogurt', 
+                                expiryDate: this.getDateString(-2), // Expired 2 days ago
+                                category: 'dairy' 
+                            },
+                            { 
+                                name: 'Chicken', 
+                                expiryDate: this.getDateString(1), // Tomorrow
+                                category: 'meat' 
+                            },
+                            { 
+                                name: 'Apples', 
+                                expiryDate: this.getDateString(7), // 7 days from now
+                                category: 'fruit' 
+                            },
+                            { 
+                                name: 'Bread', 
+                                expiryDate: this.getDateString(2), // 2 days from now
+                                category: 'grain' 
+                            }
+                        ],
+                        notifications: [
+                            {
+                                message: 'Tomato expires today! Please use it soon.',
+                                type: 'warning',
+                                icon: 'fa-exclamation-triangle'
+                            },
+                            {
+                                message: 'Yogurt has expired! Please discard it.',
+                                type: 'danger',
+                                icon: 'fa-exclamation-circle'
+                            },
+                            {
+                                message: 'Welcome to Food Waste Tracker!',
+                                type: 'info',
+                                icon: 'fa-info-circle'
+                            }
+                        ]
+                    };
+                },
+                computed: {
+                    expiringSoonCount() {
+                        return this.foodItems.filter(food => {
+                            const status = this.getExpiryStatus(food.expiryDate);
+                            return status.class === 'expiring-soon';
+                        }).length;
+                    },
+                    expiredCount() {
+                        return this.foodItems.filter(food => {
+                            const status = this.getExpiryStatus(food.expiryDate);
+                            return status.class === 'expired';
+                        }).length;
+                    }
+                },
+                methods: {
+                    getDateString(daysFromNow) {
+                        const date = new Date();
+                        date.setDate(date.getDate() + daysFromNow);
+                        return date.toISOString().split('T')[0];
+                    },
+                    formatDate(dateString) {
+                        const options = { year: 'numeric', month: 'short', day: 'numeric' };
+                        return new Date(dateString).toLocaleDateString('en-US', options);
+                    },
+                    formatCategory(category) {
+                        const categories = {
+                            'dairy': 'Dairy',
+                            'vegetable': 'Vegetable',
+                            'fruit': 'Fruit',
+                            'meat': 'Meat',
+                            'grain': 'Grains & Bread',
+                            'beverage': 'Beverages',
+                            'other': 'Other'
+                        };
+                        return categories[category] || 'Other';
+                    },
+                    getExpiryStatus(expiryDate) {
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0); // Reset time to compare dates only
+                        
+                        const expiry = new Date(expiryDate);
+                        expiry.setHours(0, 0, 0, 0);
+                        
+                        const diffTime = expiry - today;
+                        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                        
+                        if (diffDays < 0) {
+                            return { 
+                                text: 'Expired', 
+                                class: 'expired',
+                                statusClass: 'danger'
+                            };
+                        } else if (diffDays === 0) {
+                            return { 
+                                text: 'Expires today', 
+                                class: 'expiring-soon',
+                                statusClass: 'warning'
+                            };
+                        } else if (diffDays <= 3) {
+                            return { 
+                                text: `Expires in ${diffDays} day${diffDays !== 1 ? 's' : ''}`, 
+                                class: 'expiring-soon',
+                                statusClass: 'warning'
+                            };
+                        } else {
+                            return { 
+                                text: `Expires in ${diffDays} day${diffDays !== 1 ? 's' : ''}`, 
+                                class: '',
+                                statusClass: 'safe'
+                            };
+                        }
+                    },
+                    getFoodIcon(category, foodName) {
+                        const categoryIcons = {
+                            'dairy': 'fa-cheese',
+                            'vegetable': 'fa-carrot',
+                            'fruit': 'fa-apple-alt',
+                            'meat': 'fa-drumstick-bite',
+                            'grain': 'fa-bread-slice',
+                            'beverage': 'fa-wine-bottle',
+                            'other': 'fa-utensils'
+                        };
+                        
+                        // Special cases for specific foods
+                        const specificIcons = {
+                            'milk': 'fa-wine-bottle',
+                            'yogurt': 'fa-blender',
+                            'chicken': 'fa-drumstick-bite',
+                            'bread': 'fa-bread-slice',
+                            'water': 'fa-tint',
+                            'juice': 'fa-glass',
+                            'tomato': 'fa-seedling'
+                        };
+                        
+                        return specificIcons[foodName.toLowerCase()] || categoryIcons[category] || 'fa-utensils';
+                    },
+                    removeFood(index) {
+                        const foodName = this.foodItems[index].name;
+                        this.foodItems.splice(index, 1);
+                        
+                        // Add notification
+                        this.notifications.unshift({
+                            message: `Removed ${foodName} from your list`,
+                            type: 'info',
+                            icon: 'fa-info-circle'
+                        });
+                    },
+                    clearNotifications() {
+                        this.notifications = [];
+                    }
+                },
+                mounted() {
+                    console.log('Food Waste Tracker mounted successfully!');
+                }
+            }).mount('#app');
+        });
+    </script>
+</body>
+</html>
